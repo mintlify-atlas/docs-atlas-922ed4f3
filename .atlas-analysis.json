@@ -1,0 +1,108 @@
+{
+  "projectType": "saas",
+  "projectName": "KnowledgeCheckr",
+  "projectDescription": "Create, share, and take customizable knowledge assessments with multiple question types and examination modes.",
+  "theme": "palm",
+  "primaryColor": "#3b82f6",
+  "lightColor": "#60a5fa",
+  "darkColor": "#2563eb",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/knowledge-checks",
+              "features/question-types",
+              "features/practice-mode",
+              "features/examination-mode",
+              "features/categories"
+            ]
+          },
+          {
+            "group": "User Guide",
+            "pages": [
+              "guides/creating-checks",
+              "guides/taking-checks",
+              "guides/sharing-checks",
+              "guides/managing-account"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/check-settings",
+              "configuration/examination-settings",
+              "configuration/practice-settings",
+              "configuration/authentication"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Development",
+        "groups": [
+          {
+            "group": "Architecture",
+            "pages": [
+              "development/architecture",
+              "development/database-schema",
+              "development/authentication",
+              "development/internationalization"
+            ]
+          },
+          {
+            "group": "API Reference",
+            "pages": [
+              "api/overview",
+              "api/schemas",
+              "api/database-operations"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/docker",
+              "deployment/environment-variables",
+              "deployment/database-setup"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Create knowledge checks with multiple question types (single/multiple choice, drag-drop, open-ended)",
+    "Practice mode with unlimited or limited attempts",
+    "Timed examination mode with attempt tracking and scoring",
+    "Question categorization with prerequisite system",
+    "Multi-language support (English and German)",
+    "Multiple authentication providers (email, GitHub, Google, Dex, anonymous)",
+    "Check sharing with configurable public/private access",
+    "Collaborative check editing",
+    "Real-time progress tracking and results",
+    "Responsive design with dark mode support"
+  ],
+  "publicApiSurface": [
+    "KnowledgeCheckSchema - Main schema for knowledge checks",
+    "QuestionSchema - Question validation with multiple types",
+    "KnowledgeCheckSettingsSchema - Configuration schema",
+    "CategorySchema - Question categorization",
+    "auth - Better Auth instance with social providers",
+    "getServerSession() - Server-side session retrieval",
+    "Database operations: insert, query, select, update, delete",
+    "POST /api/auth/* - Authentication endpoints",
+    "POST /api/insert - Insert new data",
+    "GET /api/version - API version endpoint"
+  ]
+}
