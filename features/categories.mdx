@@ -1,0 +1,661 @@
+---
+title: 'Categories'
+description: 'Organize questions with prerequisites and logical groupings'
+icon: 'folder-tree'
+---
+
+## Overview
+
+Categories provide a powerful way to organize questions into logical groups within your knowledge checks. They enable you to structure content hierarchically, create prerequisite relationships, and track performance across different topic areas.
+
+<Info>
+  Every question in a knowledge check must be assigned to a category. By default, questions belong to the 'general' category.
+</Info>
+
+## Category Structure
+
+Each category is defined with the following properties:
+
+```typescript
+{
+  id: string,                        // Unique identifier (UUID)
+  name: string,                      // Category name (must be unique)
+  prequisiteCategoryId: string | null,  // ID of required category
+  skipOnMissingPrequisite: boolean    // Behavior when prerequisite not met
+}
+```
+
+### Category Properties
+
+<Accordion title="ID">
+  A unique UUID automatically generated for each category.
+
+  ```typescript
+  id: string // UUID format
+  ```
+
+  Used internally to reference categories and establish relationships.
+</Accordion>
+
+<Accordion title="Name">
+  A human-readable identifier for the category.
+
+  ```typescript
+  name: string // e.g., 'javascript-basics', 'advanced-concepts'
+  ```
+
+  - Must be unique within the knowledge check
+  - Used when assigning questions to categories
+  - Displayed to users during assessments
+  - Shown in performance breakdowns
+
+  <Note>
+    Choose clear, descriptive names that help users understand the topic area. Use lowercase with hyphens for consistency.
+  </Note>
+</Accordion>
+
+<Accordion title="Prerequisite Category ID">
+  Specifies another category that must be completed first.
+
+  ```typescript
+  prequisiteCategoryId: string | null
+  ```
+
+  - Set to `null` for no prerequisite (default)
+  - Set to another category's ID to create a dependency
+  - Enables progressive learning paths
+  - Enforces skill progression
+
+  **Example:**
+  ```json
+  {
+    "name": "advanced-javascript",
+    "prequisiteCategoryId": "<id-of-javascript-basics>"
+  }
+  ```
+
+  Users must complete "javascript-basics" before accessing "advanced-javascript" questions.
+</Accordion>
+
+<Accordion title="Skip on Missing Prerequisite">
+  Controls behavior when a prerequisite is not met.
+
+  ```typescript
+  skipOnMissingPrequisite: boolean // Default: false
+  ```
+
+  <Tabs>
+    <Tab title="false (default)">
+      **Strict enforcement**: Questions from this category are hidden/locked until the prerequisite is satisfied.
+
+      ```json
+      {
+        "name": "advanced-concepts",
+        "prequisiteCategoryId": "<basics-id>",
+        "skipOnMissingPrequisite": false
+      }
+      ```
+
+      Users cannot access these questions until they complete the prerequisite category.
+
+      **Use when:**
+      - Prerequisites are essential for understanding
+      - You want to enforce learning order
+      - Content builds strictly on previous knowledge
+    </Tab>
+    <Tab title="true">
+      **Soft recommendation**: Questions are available but marked as advanced/recommended after prerequisite.
+
+      ```json
+      {
+        "name": "bonus-topics",
+        "prequisiteCategoryId": "<core-topics-id>",
+        "skipOnMissingPrequisite": true
+      }
+      ```
+
+      Users can access these questions immediately but are informed about the recommended order.
+
+      **Use when:**
+      - Prerequisites are recommended but not required
+      - Users may have prior knowledge
+      - Flexible learning paths are desired
+    </Tab>
+  </Tabs>
+</Accordion>
+
+## Creating Categories
+
+Categories are defined in the knowledge check schema:
+
+```json
+{
+  "questionCategories": [
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "name": "general",
+      "prequisiteCategoryId": null,
+      "skipOnMissingPrequisite": false
+    }
+  ]
+}
+```
+
+### Default Category
+
+Every knowledge check starts with a default 'general' category:
+
+```json
+{
+  "questionCategories": [
+    {
+      "id": "<generated-uuid>",
+      "name": "general",
+      "prequisiteCategoryId": null,
+      "skipOnMissingPrequisite": false
+    }
+  ]
+}
+```
+
+<Info>
+  The 'general' category is created automatically if no categories are specified. All questions default to this category unless explicitly assigned elsewhere.
+</Info>
+
+## Assigning Questions to Categories
+
+Each question references a category by name:
+
+```json
+{
+  "questions": [
+    {
+      "id": "q1",
+      "question": "What is a variable?",
+      "category": "javascript-basics",
+      "type": "single-choice",
+      "points": 5,
+      "accessibility": "all",
+      "answers": [...]
+    },
+    {
+      "id": "q2",
+      "question": "Explain closures",
+      "category": "advanced-javascript",
+      "type": "open-question",
+      "points": 20,
+      "accessibility": "exam-only"
+    }
+  ]
+}
+```
+
+<Warning>
+  All questions must reference existing categories. The system validates that each question's category exists in the `questionCategories` array. Using a non-existent category will cause validation errors.
+</Warning>
+
+## Category Hierarchies
+
+Create learning progressions using prerequisite relationships:
+
+### Example: Programming Course
+
+```json
+{
+  "questionCategories": [
+    {
+      "id": "cat-1",
+      "name": "programming-fundamentals",
+      "prequisiteCategoryId": null,
+      "skipOnMissingPrequisite": false
+    },
+    {
+      "id": "cat-2",
+      "name": "control-structures",
+      "prequisiteCategoryId": "cat-1",
+      "skipOnMissingPrequisite": false
+    },
+    {
+      "id": "cat-3",
+      "name": "functions-and-scope",
+      "prequisiteCategoryId": "cat-2",
+      "skipOnMissingPrequisite": false
+    },
+    {
+      "id": "cat-4",
+      "name": "object-oriented-programming",
+      "prequisiteCategoryId": "cat-3",
+      "skipOnMissingPrequisite": false
+    },
+    {
+      "id": "cat-5",
+      "name": "advanced-patterns",
+      "prequisiteCategoryId": "cat-4",
+      "skipOnMissingPrequisite": false
+    }
+  ]
+}
+```
+
+**Learning Path:**
+1. Programming Fundamentals (no prerequisite)
+2. Control Structures (requires Fundamentals)
+3. Functions and Scope (requires Control Structures)
+4. Object-Oriented Programming (requires Functions)
+5. Advanced Patterns (requires OOP)
+
+### Example: Flexible Certification
+
+```json
+{
+  "questionCategories": [
+    {
+      "id": "cat-1",
+      "name": "core-concepts",
+      "prequisiteCategoryId": null,
+      "skipOnMissingPrequisite": false
+    },
+    {
+      "id": "cat-2",
+      "name": "intermediate-topics",
+      "prequisiteCategoryId": "cat-1",
+      "skipOnMissingPrequisite": false
+    },
+    {
+      "id": "cat-3",
+      "name": "specialization-a",
+      "prequisiteCategoryId": "cat-2",
+      "skipOnMissingPrequisite": true
+    },
+    {
+      "id": "cat-4",
+      "name": "specialization-b",
+      "prequisiteCategoryId": "cat-2",
+      "skipOnMissingPrequisite": true
+    }
+  ]
+}
+```
+
+**Learning Path:**
+1. Core Concepts (required start)
+2. Intermediate Topics (must complete Core)
+3. Choose either Specialization A or B (both available after Intermediate)
+
+<Info>
+  Using `skipOnMissingPrequisite: true` for specializations allows users to access them immediately, but the UI can show recommendations about completing the prerequisite first.
+</Info>
+
+## User Experience
+
+### How Users See Categories
+
+<Steps>
+  <Step title="Category Overview">
+    When viewing a knowledge check, users see categories listed with:
+    - Category name
+    - Number of questions in each category
+    - Lock status if prerequisites not met
+    - Completion percentage (in practice mode)
+  </Step>
+  <Step title="During Assessment">
+    While taking an exam or practicing:
+    - Questions grouped or labeled by category
+    - Progress tracked per category
+    - Locked categories indicated with icon/message
+    - Prerequisite requirements shown
+  </Step>
+  <Step title="Results Breakdown">
+    After completion:
+    - Score displayed per category
+    - Performance comparison across categories
+    - Identify strong and weak areas
+    - Recommendations for improvement
+  </Step>
+</Steps>
+
+### Prerequisites in Action
+
+**Scenario: Strict Prerequisites**
+
+```json
+{
+  "name": "advanced-topics",
+  "prequisiteCategoryId": "<basics-id>",
+  "skipOnMissingPrequisite": false
+}
+```
+
+**What users see:**
+- "Advanced Topics" appears locked/grayed out
+- Message: "Complete 'Basics' to unlock this category"
+- Questions from this category are not displayed
+- Category unlocks automatically after prerequisite completion
+
+**Scenario: Recommended Prerequisites**
+
+```json
+{
+  "name": "expert-level",
+  "prequisiteCategoryId": "<intermediate-id>",
+  "skipOnMissingPrequisite": true
+}
+```
+
+**What users see:**
+- "Expert Level" is accessible immediately
+- Badge or icon: "Recommended after 'Intermediate'"
+- Optional confirmation: "This content builds on Intermediate. Continue?"
+- Full access to all questions
+
+## Performance Tracking
+
+Categories enable detailed performance analytics:
+
+### Individual Performance
+
+```json
+{
+  "categoryScores": [
+    {
+      "category": "javascript-basics",
+      "score": 45,
+      "maxScore": 50,
+      "percentage": 90,
+      "questionsAttempted": 10,
+      "questionsCorrect": 9
+    },
+    {
+      "category": "advanced-javascript",
+      "score": 30,
+      "maxScore": 60,
+      "percentage": 50,
+      "questionsAttempted": 12,
+      "questionsCorrect": 6
+    }
+  ]
+}
+```
+
+Users can see exactly which topics they've mastered and which need more study.
+
+### Aggregate Analytics
+
+- **Category Difficulty**: Average scores across all users per category
+- **Drop-off Rates**: Which categories have highest abandonment
+- **Prerequisite Effectiveness**: Do prerequisites improve advanced category performance?
+- **Time per Category**: How long users spend in each section
+
+## Best Practices
+
+### Organizing Content
+
+<CardGroup cols={2}>
+  <Card title="Logical Grouping" icon="layer-group">
+    Group related questions together:
+    - By topic or concept
+    - By skill level
+    - By learning objective
+    - By question type (if relevant)
+  </Card>
+  <Card title="Balanced Categories" icon="scale-balanced">
+    Aim for even distribution:
+    - 5-15 questions per category
+    - Similar difficulty within categories
+    - Comparable time requirements
+    - Consistent point values
+  </Card>
+  <Card title="Clear Naming" icon="tag">
+    Use descriptive category names:
+    - Lowercase with hyphens
+    - Reflect actual content
+    - Avoid abbreviations
+    - Be specific and clear
+  </Card>
+  <Card title="Progressive Difficulty" icon="stairs">
+    Build prerequisite chains:
+    - Start with fundamentals
+    - Build to advanced topics
+    - Create clear learning paths
+    - Use appropriate prerequisite modes
+  </Card>
+</CardGroup>
+
+### When to Use Prerequisites
+
+<Tabs>
+  <Tab title="Strict Prerequisites">
+    **Use `skipOnMissingPrequisite: false` when:**
+
+    - Content requires prior knowledge to understand
+    - Following a curriculum or course structure
+    - Building skills sequentially
+    - Preventing user frustration with too-advanced content
+    - Ensuring proper learning progression
+
+    **Examples:**
+    - Programming courses (basics before advanced)
+    - Mathematics (algebra before calculus)
+    - Language learning (beginner before intermediate)
+    - Professional certifications with levels
+  </Tab>
+  <Tab title="Soft Prerequisites">
+    **Use `skipOnMissingPrequisite: true` when:**
+
+    - Prerequisites are helpful but not essential
+    - Users may have prior external knowledge
+    - Allowing flexible learning paths
+    - Content is supplementary or enrichment
+    - Different specializations from same base
+
+    **Examples:**
+    - Optional advanced topics
+    - Specialization tracks
+    - Bonus or challenge content
+    - Alternative approach to same concepts
+  </Tab>
+  <Tab title="No Prerequisites">
+    **Use `prequisiteCategoryId: null` when:**
+
+    - All categories are independent
+    - Assessment tests broad knowledge
+    - Questions can be answered in any order
+    - No skill dependencies exist
+
+    **Examples:**
+    - General knowledge quizzes
+    - Mixed-topic assessments
+    - Placement tests
+    - Survey-style questions
+  </Tab>
+</Tabs>
+
+### Common Patterns
+
+**Pattern 1: Linear Progression**
+
+```json
+A → B → C → D
+```
+
+Each category requires the previous one. Creates a clear learning path.
+
+**Pattern 2: Tree Structure**
+
+```json
+        A
+       / \
+      B   C
+     /     \
+    D       E
+```
+
+Core concepts branch into specializations.
+
+**Pattern 3: Flat Organization**
+
+```json
+A   B   C   D
+```
+
+No prerequisites. All categories independent and accessible.
+
+**Pattern 4: Hybrid Model**
+
+```json
+    A → B
+    ↓   ↓
+    C   D   E
+```
+
+Some prerequisites required, others optional or none.
+
+## Example Configurations
+
+### Example 1: Web Development Course
+
+```json
+{
+  "questionCategories": [
+    {
+      "id": "html-basics",
+      "name": "html-fundamentals",
+      "prequisiteCategoryId": null,
+      "skipOnMissingPrequisite": false
+    },
+    {
+      "id": "css-basics",
+      "name": "css-fundamentals",
+      "prequisiteCategoryId": null,
+      "skipOnMissingPrequisite": false
+    },
+    {
+      "id": "js-basics",
+      "name": "javascript-fundamentals",
+      "prequisiteCategoryId": null,
+      "skipOnMissingPrequisite": false
+    },
+    {
+      "id": "responsive",
+      "name": "responsive-design",
+      "prequisiteCategoryId": "css-basics",
+      "skipOnMissingPrequisite": false
+    },
+    {
+      "id": "frameworks",
+      "name": "javascript-frameworks",
+      "prequisiteCategoryId": "js-basics",
+      "skipOnMissingPrequisite": false
+    },
+    {
+      "id": "fullstack",
+      "name": "full-stack-integration",
+      "prequisiteCategoryId": "frameworks",
+      "skipOnMissingPrequisite": true
+    }
+  ]
+}
+```
+
+### Example 2: Product Knowledge Assessment
+
+```json
+{
+  "questionCategories": [
+    {
+      "id": "cat-1",
+      "name": "product-overview",
+      "prequisiteCategoryId": null,
+      "skipOnMissingPrequisite": false
+    },
+    {
+      "id": "cat-2",
+      "name": "features-and-benefits",
+      "prequisiteCategoryId": null,
+      "skipOnMissingPrequisite": false
+    },
+    {
+      "id": "cat-3",
+      "name": "pricing-and-packages",
+      "prequisiteCategoryId": null,
+      "skipOnMissingPrequisite": false
+    },
+    {
+      "id": "cat-4",
+      "name": "competitive-comparison",
+      "prequisiteCategoryId": null,
+      "skipOnMissingPrequisite": false
+    },
+    {
+      "id": "cat-5",
+      "name": "sales-scenarios",
+      "prequisiteCategoryId": null,
+      "skipOnMissingPrequisite": false
+    }
+  ]
+}
+```
+
+No prerequisites - all categories independent and can be completed in any order.
+
+## Validation Rules
+
+<Warning>
+  KnowledgeCheckr enforces strict validation to maintain data integrity:
+</Warning>
+
+1. **Category Name Uniqueness**: No two categories can have the same name
+2. **Valid Question References**: All questions must reference existing categories
+3. **Valid Prerequisite IDs**: `prequisiteCategoryId` must reference an existing category or be `null`
+4. **No Circular Dependencies**: Prerequisites cannot create circular references (A → B → A)
+5. **ID Format**: Category IDs must be valid UUIDs
+
+## Troubleshooting
+
+<Accordion title="Questions Not Appearing">
+  **Issue**: Questions assigned to a category aren't showing up.
+
+  **Check:**
+  - Category name in question matches exactly (case-sensitive)
+  - Category exists in `questionCategories` array
+  - No typos in category name
+  - Question `accessibility` setting allows it in current mode
+</Accordion>
+
+<Accordion title="Prerequisites Not Working">
+  **Issue**: Users can access categories they shouldn't.
+
+  **Check:**
+  - `prequisiteCategoryId` is set correctly
+  - `skipOnMissingPrequisite` is `false` for strict enforcement
+  - Prerequisite category ID exists and is correct
+  - User has actually completed prerequisite (check completion logic)
+</Accordion>
+
+<Accordion title="Validation Errors">
+  **Issue**: Knowledge check won't save due to category errors.
+
+  **Check:**
+  - All category names are unique
+  - All questions reference existing categories
+  - No circular prerequisite dependencies
+  - All IDs are valid UUIDs
+  - Required fields (id, name) are present
+</Accordion>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Question Types" icon="list-check" href="/features/question-types">
+    Learn about assigning questions to categories
+  </Card>
+  <Card title="Practice Mode" icon="dumbbell" href="/features/practice-mode">
+    See how categories affect practice sessions
+  </Card>
+  <Card title="Examination Mode" icon="stopwatch" href="/features/examination-mode">
+    Understand category performance in exams
+  </Card>
+  <Card title="Knowledge Checks" icon="clipboard-check" href="/features/knowledge-checks">
+    Back to knowledge check overview
+  </Card>
+</CardGroup>

@@ -1,0 +1,208 @@
+---
+title: Taking Knowledge Checks
+description: How to complete knowledge checks in practice and examination modes
+---
+
+KnowledgeCheckr offers two distinct modes for completing assessments: practice mode for learning and exam mode for formal evaluation.
+
+## Accessing Checks
+
+To take a check, you need a share token provided by the check creator. Access checks via:
+
+- Direct URL: `/checks/[share_token]` for examination mode
+- Direct URL: `/checks/[share_token]/practice` for practice mode
+- Shared links from check creators
+- The discover page (if the check is publicly accessible)
+
+<Note>
+You must be authenticated to take checks. Anonymous users are supported if the check allows anonymous access in its settings.
+</Note>
+
+## Practice Mode
+
+Practice mode is designed for learning without pressure. It provides a low-stakes environment to familiarize yourself with content.
+
+### Features
+
+- **No Time Limit**: Take as long as you need to answer questions
+- **Immediate Feedback**: See if your answers are correct right away
+- **Free Navigation**: Jump between questions in any order
+- **Category Selection**: If the check has multiple categories, choose which topics to practice
+- **Progress Tracking**: Visual indicator shows how many questions you've answered
+- **Unlimited Attempts**: Practice as many times as allowed by the check settings
+
+### Starting Practice
+
+<Steps>
+
+### Access Practice Mode
+
+Navigate to `/checks/[share_token]/practice` or click the practice button from the check overview.
+
+<Note>
+If practice mode is disabled for this check, you'll be redirected to a "not allowed" page.
+</Note>
+
+### Select a Category (Optional)
+
+If the check contains multiple question categories:
+
+1. You'll see a category selection interface
+2. Choose a specific category to focus on that topic
+3. Select "All Categories" to practice everything
+
+### Answer Questions
+
+The practice interface displays:
+
+- **Page Heading**: Shows "Practice" as the title
+- **Question Navigation**: Visual menu showing all questions
+- **Progress Indicator**: Shows your completion percentage
+- **Current Question**: The question text and answer options
+- **Navigation Buttons**: Previous and Next buttons to move between questions
+
+<Tip>
+Use the question navigation menu to quickly jump to specific questions or review your progress.
+</Tip>
+
+### Review and Learn
+
+In practice mode:
+
+- Answer questions at your own pace
+- Review correct answers immediately
+- Return to questions as many times as needed
+- Use categories to focus on weak areas
+
+</Steps>
+
+### Practice Limitations
+
+- Only questions marked as `all` or `practice-only` appear in practice mode
+- Questions marked as `exam-only` are hidden
+- Some checks may limit the number of practice attempts
+
+## Examination Mode
+
+Examination mode provides formal assessment with time limits and attempt tracking.
+
+### Features
+
+- **Time Limit**: Complete all questions within the allocated time frame
+- **Attempt Tracking**: The system records each examination attempt
+- **Question Randomization**: Questions may appear in random order (if configured)
+- **Answer Randomization**: Answer options may be shuffled (if configured)
+- **Navigation Control**: Free navigation may be restricted by check settings
+- **Limited Attempts**: Number of attempts is restricted by check configuration
+
+### Starting an Examination
+
+<Steps>
+
+### Access Exam Mode
+
+Navigate to `/checks/[share_token]` to begin an examination.
+
+<Warning>
+Once you start an examination, the timer begins immediately. Make sure you're ready before proceeding.
+</Warning>
+
+### Pre-Examination Checks
+
+The system verifies:
+
+1. **Authentication**: You must be logged in (unless anonymous access is allowed)
+2. **Availability**: The exam must be within the start and end date range
+3. **Attempts Remaining**: You must have attempts remaining
+
+If any check fails, you'll be redirected to an appropriate error page:
+
+- `/checks/[share_token]/attempt-not-possible` if the exam is unavailable
+- `/checks/[share_token]/attempt-limit?attemptLimit=[n]` if you've exhausted your attempts
+
+### Complete the Examination
+
+Once the exam starts:
+
+1. **Timer Starts**: Your allocated time begins counting down
+2. **Answer Questions**: Work through all questions
+3. **Navigate**: Use the navigation menu to move between questions
+4. **Track Progress**: Monitor which questions you've answered
+5. **Submit**: Complete all questions before time expires
+
+<Note>
+If free navigation is disabled, you must answer questions sequentially and cannot return to previous questions.
+</Note>
+
+</Steps>
+
+### Examination Interface
+
+The exam interface includes:
+
+- **Page Heading**: Shows the check name
+- **Question Wrapper**: Displays the current question and answer options
+- **Navigation Menu**: Shows all questions and your progress (appears on the side on larger screens)
+- **Timer**: Counts down remaining time
+
+### After Submission
+
+Once you submit your examination:
+
+- Your answers are recorded and scored
+- Results are saved to your user profile
+- You can view your score and performance
+- Remaining attempts are decremented
+
+## Answer Types
+
+Different question types require different interaction patterns:
+
+- **Single Choice**: Select one answer from multiple options
+- **Multiple Choice**: Select all correct answers from the options
+- **Drag and Drop**: Arrange items in the correct order
+
+<Tip>
+Pay attention to question instructions. Multiple choice questions often indicate "select all that apply."
+</Tip>
+
+## Best Practices
+
+### For Practice Mode
+
+- **Use Categories**: Focus on one topic at a time for deeper learning
+- **Multiple Passes**: Practice multiple times to reinforce learning
+- **Review Mistakes**: Pay attention to incorrect answers and understand why
+
+### For Examination Mode
+
+- **Check Requirements**: Review the time limit and attempt count before starting
+- **Stable Connection**: Ensure reliable internet connectivity
+- **Quiet Environment**: Find a distraction-free space
+- **Time Management**: Monitor the timer and pace yourself
+- **Answer All Questions**: Even if unsure, provide an answer for every question
+- **Review if Possible**: If free navigation is enabled, review your answers before time expires
+
+## Troubleshooting
+
+### Cannot Access Check
+
+- Verify you have the correct share token
+- Check that the check is within its availability window
+- Ensure you're authenticated (or that anonymous access is allowed)
+
+### Practice Mode Unavailable
+
+The check creator has disabled practice mode. Only examination mode is available.
+
+### No Attempts Remaining
+
+You've used all allowed attempts. Contact the check creator if you need additional attempts.
+
+### Timer Expired
+
+If time runs out during an examination:
+
+- Your current answers are automatically submitted
+- Unanswered questions are marked as incomplete
+- The attempt counts toward your total

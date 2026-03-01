@@ -1,80 +1,339 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart
+description: Get started with KnowledgeCheckr by creating your first knowledge assessment
 ---
 
-## Get started in three steps
+## Sign in to your account
 
-Get your documentation site running locally and make your first customization.
+KnowledgeCheckr supports multiple authentication methods powered by Better Auth.
 
-### Step 1: Set up your local environment
+<Steps>
+  <Step title="Choose your authentication method">
+    Navigate to the application and select one of the available sign-in options:
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
+    - **Email & Password** - Create an account with email (minimum 8 characters for password)
+    - **GitHub** - Sign in with your GitHub account
+    - **Google** - Sign in with your Google account
+    - **Dex** - Use your organization's custom OAuth provider
+    - **Anonymous** - Start without an account (can be linked later)
+
+    <Note>
+    Anonymous accounts are perfect for quick testing. You can link them to a registered account later to preserve your knowledge checks and results.
+    </Note>
+  </Step>
+
+  <Step title="Complete registration">
+    If using email/password, create your account with:
     
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
+    ```typescript
+    // Email and password authentication is configured with:
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: 8,
+      autoSignIn: true,
+    }
+    ```
+
+    After successful authentication, you'll be automatically signed in and redirected to your dashboard.
+  </Step>
+</Steps>
+
+## Create your first knowledge check
+
+Once authenticated, you can start creating knowledge assessments.
+
+<Steps>
+  <Step title="Navigate to the create page">
+    From your dashboard at `/checks`, click the "Create KnowledgeCheck" button or navigate directly to `/checks/create`.
+
+    If you have no existing checks, you'll see a helpful prompt:
+
+    <Tip>
+    New to KnowledgeCheckr? The create flow uses a multi-stage wizard to guide you through each step of building your assessment.
+    </Tip>
+  </Step>
+
+  <Step title="Stage 1: Basic information">
+    Configure the fundamentals of your knowledge check:
+
+    - **Name** - Give your check a descriptive title
+    - **Description** - Add context about what this assessment covers
+    - **Categories** - Create categories to organize your questions (optional but recommended)
+    - **Collaborators** - Invite other users to help create questions
+
+    The multi-stage progress bar will show your current position:
+
+    ```typescript
+    stages: [
+      { stage: 1, title: 'basic-information' },
+      { stage: 2, title: 'questions' },
+      { stage: 3, title: 'settings' },
+      { stage: 4, title: 'conclusion' },
+    ]
+    ```
+  </Step>
+
+  <Step title="Stage 2: Add questions">
+    Create questions using four different types:
+
+    <Tabs>
+      <Tab title="Single choice">
+        Traditional multiple choice with one correct answer:
+
+        ```typescript
+        type: 'single-choice'
+        answers: [
+          { id: uuid, answer: 'Answer 1', correct: false },
+          { id: uuid, answer: 'Answer 2', correct: true },  // Only one correct
+          { id: uuid, answer: 'Answer 3', correct: false },
+        ]
+        ```
+      </Tab>
+
+      <Tab title="Multiple choice">
+        Questions where multiple answers can be correct:
+
+        ```typescript
+        type: 'multiple-choice'
+        answers: [
+          { id: uuid, answer: 'Option A', correct: true },
+          { id: uuid, answer: 'Option B', correct: true },   // Multiple correct
+          { id: uuid, answer: 'Option C', correct: false },
+        ]
+        ```
+      </Tab>
+
+      <Tab title="Open question">
+        Free-form text responses for deeper assessment:
+
+        ```typescript
+        type: 'open-question'
+        // Users provide free-text answers
+        // Perfect for essays, explanations, or code samples
+        ```
+      </Tab>
+
+      <Tab title="Drag & drop">
+        Interactive ordering and matching questions:
+
+        ```typescript
+        type: 'drag-drop'
+        answers: [
+          { id: uuid, answer: 'Item 1', position: 0 },
+          { id: uuid, answer: 'Item 2', position: 1 },
+          { id: uuid, answer: 'Item 3', position: 2 },
+        ]
+        // Users drag items into the correct order
+        ```
+      </Tab>
+    </Tabs>
+
+    For each question, configure:
+
+    - **Question text** - Must be at least 3 words long
+    - **Points** - How much this question is worth
+    - **Category** - Organize questions by topic
+    - **Accessibility** - Where the question appears:
+      - `all` - Both practice and examination
+      - `practice-only` - Only in practice mode
+      - `exam-only` - Only in examination mode
+
+    <Note>
+    Questions must have unique answers. The schema automatically validates that no duplicate answers exist within a question.
+    </Note>
+  </Step>
+
+  <Step title="Stage 3: Configure settings">
+    Set up how users will interact with your knowledge check:
+
+    **Practice mode settings:**
+    - Enable/disable practice mode
+    - Allow category filtering
+    - Show immediate feedback
+
+    **Examination mode settings:**
+    - Set attempt limits
+    - Configure time constraints
+    - Enable/disable navigation between questions
+    - Randomize question order
+
+    ```typescript
+    settings: {
+      practice: {
+        enablePracticing: true
+      },
+      examination: {
+        examinationAttemptCount: 3,  // Limit attempts
+        // Additional exam-specific settings...
+      }
+    }
+    ```
+  </Step>
+
+  <Step title="Stage 4: Review and save">
+    Review your complete knowledge check in the overview section. Once satisfied, save your work.
+
+    The system will:
+    - Validate all questions and answers
+    - Save the check to the database
+    - Redirect you back to your checks list
+
+    <Warning>
+    Make sure all questions have at least one correct answer before saving. The validation will prevent saving incomplete questions.
+    </Warning>
+  </Step>
+</Steps>
+
+## Share your knowledge check
+
+After creating your check, share it with others.
+
+<Steps>
+  <Step title="Generate a share link">
+    From your knowledge check card or edit page, click the share button (Share2Icon).
+
+    The system will:
+    - Generate a unique share token
+    - Create a shareable URL: `/checks/{share_token}/practice`
+    - Copy the link to your clipboard
+
+    ```typescript
+    // Share token generation
+    const token = generateToken()
+    storeKnowledgeCheckShareToken(checkId, token)
     
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    // Generated URL format
+    `${window.location.origin}/checks/${token}/practice`
+    ```
 
-### Step 2: Deploy your changes
+    <Tip>
+    Share tokens are permanent unless explicitly revoked. You can regenerate a new token at any time.
+    </Tip>
+  </Step>
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
+  <Step title="Distribute the link">
+    Share the generated URL with your users via:
+    - Email
+    - Learning management systems
+    - Social media
+    - Direct messaging
+
+    Users can access the check in two modes:
+    - **Practice**: `/checks/{token}/practice`
+    - **Examination**: `/checks/{token}/`
+  </Step>
+</Steps>
+
+## Take a knowledge check
+
+When users access your shared knowledge check, they experience different flows depending on the mode.
+
+### Practice mode
+
+Practice mode provides a flexible learning environment:
+
+<Steps>
+  <Step title="Select a category (optional)">
+    If your check has multiple categories, users can filter questions by category:
+
+    ```typescript
+    // Categories are extracted from questions
+    const categories = Array.from(
+      new Set(questions.map(q => q.category))
+    )
     
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    // Filter by selected category
+    practiceQuestions = questions.filter(
+      q => q.category.toLowerCase() === selectedCategory
+    )
+    ```
+  </Step>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+  <Step title="Answer questions">
+    Users can:
+    - Navigate freely between questions
+    - See immediate feedback on their answers
+    - Track progress with a visual indicator
+    - Return to previous questions
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    The practice interface includes:
+    - Question navigation menu
+    - Progress bar showing completion
+    - Previous/Next buttons for easy navigation
+  </Step>
 
-### Step 3: Go live
+  <Step title="Review and learn">
+    In practice mode, users can see correct answers immediately, making it ideal for learning and skill building.
+  </Step>
+</Steps>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+### Examination mode
+
+Examination mode provides a formal assessment experience:
+
+<Steps>
+  <Step title="Check attempt eligibility">
+    The system verifies:
+    - User hasn't exceeded attempt limits
+    - Examination mode is enabled
+    - User has authentication (anonymous users supported)
+
+    ```typescript
+    // Attempt validation
+    const attempts = await getExaminationAttempts(userId, checkId)
+    
+    if (attempts.length >= check.settings.examination.examinationAttemptCount) {
+      redirect(`/checks/${token}/attempt-limit`)
+    }
+    ```
+  </Step>
+
+  <Step title="Complete the examination">
+    During examination:
+    - Questions may be presented in random order
+    - Navigation may be restricted based on settings
+    - Timer displays if time limits are set
+    - Answers are not revealed until submission
+  </Step>
+
+  <Step title="Submit and view results">
+    After completing all questions:
+    - Submit the examination
+    - View your score and results
+    - See which questions were correct/incorrect
+    - Track your attempt history
+  </Step>
+</Steps>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card
+    title="Install locally"
+    icon="download"
+    href="/installation"
+  >
+    Set up KnowledgeCheckr on your own infrastructure
+  </Card>
+  <Card
+    title="API reference"
+    icon="code"
+    href="/api/overview"
+  >
+    Integrate KnowledgeCheckr with your applications
+  </Card>
+  <Card
+    title="Core features"
+    icon="star"
+    href="/features/knowledge-checks"
+  >
+    Explore question types and assessment modes
+  </Card>
+  <Card
+    title="Configuration"
+    icon="lightbulb"
+    href="/configuration/check-settings"
+  >
+    Learn how to configure knowledge checks
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

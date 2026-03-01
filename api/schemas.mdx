@@ -1,0 +1,432 @@
+---
+title: 'Zod Schemas'
+description: 'Comprehensive documentation of all Zod validation schemas used in KnowledgeCheckr'
+---
+
+## Overview
+
+KnowledgeCheckr uses [Zod](https://zod.dev) for runtime type validation and TypeScript type inference. All schemas are defined in `/src/schemas/` and provide robust validation for API requests and database operations.
+
+## KnowledgeCheck Schema
+
+The main schema for creating and managing knowledge checks.
+
+**Source**: `src/schemas/KnowledgeCheck.ts`
+
+### TypeScript Type
+
+```typescript
+type KnowledgeCheck = {
+  id: string                          // UUID
+  name: string                        // Knowledge check name
+  description: string | null          // Optional description
+  difficulty?: number                 // 1-10 scale
+  questions: Question[]               // Array of questions
+  questionCategories?: CategorySchema[] // Question categories
+  share_key: string | null           // Share token
+  openDate: Date                     // When check becomes available
+  closeDate: Date | null             // Optional end date
+  createdAt?: Date
+  updatedAt?: Date
+  owner_id: string                   // User ID (max 36 chars)
+  collaborators: string[]            // Array of user IDs
+  settings: KnowledgeCheckSettings   // Check settings
+}
+```
+
+### Field Specifications
+
+<ParamField path="id" type="string" default="auto-generated UUID">
+  Unique identifier for the knowledge check. Automatically generated if not provided.
+</ParamField>
+
+<ParamField path="name" type="string" default="'Knowledge Check'">
+  The name under which the created check is associated with.
+</ParamField>
+
+<ParamField path="description" type="string | null" default="auto-generated lorem">
+  Describe the concept of your knowledge check using a few words.
+</ParamField>
+
+<ParamField path="difficulty" type="number" default="random 1-10">
+  Defines the skill level needed for this check. Must be between 1 and 10.
+</ParamField>
+
+<ParamField path="questions" type="Question[]" required>
+  Array of questions. All question IDs must be unique.
+</ParamField>
+
+<ParamField path="questionCategories" type="CategorySchema[]" default="[{id: UUID, name: 'general', ...}]">
+  Categories for organizing questions. Questions must reference existing categories.
+</ParamField>
+
+<ParamField path="openDate" type="Date | string" default="new Date()">
+  The day on which users can start to use the check.
+</ParamField>
+
+<ParamField path="closeDate" type="Date | string | null" default="null">
+  The last day on which the check can be used by others. Cannot be before openDate.
+</ParamField>
+
+<ParamField path="owner_id" type="string" required>
+  User ID of the check owner. Maximum 36 characters.
+</ParamField>
+
+<ParamField path="collaborators" type="string[]" default="[]">
+  Array of user IDs who can collaborate on this check.
+</ParamField>
+
+<ParamField path="settings" type="KnowledgeCheckSettings" required>
+  Configuration settings for practice and examination modes.
+</ParamField>
+
+### Validation Rules
+
+- Question IDs must be unique
+- All questions must reference a defined category
+- closeDate cannot be before openDate
+- owner_id must be a valid user ID (max 36 characters)
+
+### Usage Example
+
+```typescript
+import { safeParseKnowledgeCheck, instantiateKnowledgeCheck } from '@/schemas/KnowledgeCheck'
+
+// Validate existing data
+const { success, error, data } = safeParseKnowledgeCheck(checkData)
+
+if (!success) {
+  console.error('Validation failed:', error)
+} else {
+  // data is fully typed and validated
+  console.log(data.name)
+}
+
+// Create new instance with defaults
+const newCheck = instantiateKnowledgeCheck({
+  owner_id: 'user-123',
+  questions: [/* ... */],
+  settings: {/* ... */}
+})
+```
+
+## Question Schema
+
+Schemas for different question types.
+
+**Source**: `src/schemas/QuestionSchema.ts`
+
+### Base Question
+
+All question types share these base fields:
+
+<ParamField path="id" type="string" required>
+  UUID identifier for the question.
+</ParamField>
+
+<ParamField path="points" type="number" required>
+  Points awarded for correct answer. Must be positive.
+</ParamField>
+
+<ParamField path="category" type="string" default="'general'">
+  Category name this question belongs to.
+</ParamField>
+
+<ParamField path="question" type="string" required>
+  The question text. Must be at least 3 words long.
+</ParamField>
+
+<ParamField path="accessibility" type="'all' | 'practice-only' | 'exam-only'" default="'all'">
+  Specifies in which environments the question should be displayed.
+</ParamField>
+
+### Question Types
+
+#### Single Choice
+
+Questions with exactly one correct answer.
+
+```typescript
+type SingleChoice = {
+  type: 'single-choice'
+  answers: Array<{
+    id: string        // UUID
+    answer: string    // Answer text
+    correct: boolean  // Exactly one must be true
+  }>
+} & BaseQuestion
+```
+
+**Validation:**
+- Must have at least one answer
+- Exactly one answer must be marked as correct
+- All answer IDs and text must be unique
+
+**Example:**
+
+```typescript
+import { instantiateSingleChoice } from '@/schemas/QuestionSchema'
+
+const question = instantiateSingleChoice({
+  id: '123e4567-e89b-12d3-a456-426614174000',
+  points: 10,
+  question: 'What is the capital of France?',
+  type: 'single-choice',
+  answers: [
+    { id: 'ans-1', answer: 'London', correct: false },
+    { id: 'ans-2', answer: 'Paris', correct: true },
+    { id: 'ans-3', answer: 'Berlin', correct: false }
+  ]
+})
+```
+
+#### Multiple Choice
+
+Questions with one or more correct answers.
+
+```typescript
+type MultipleChoice = {
+  type: 'multiple-choice'
+  answers: Array<{
+    id: string        // UUID
+    answer: string    // Answer text
+    correct: boolean  // At least one must be true
+  }>
+} & BaseQuestion
+```
+
+**Validation:**
+- Must have at least one answer
+- At least one answer must be marked as correct
+- All answer IDs and text must be unique
+
+#### Drag and Drop
+
+Questions where users order items in a specific sequence.
+
+```typescript
+type DragDropQuestion = {
+  type: 'drag-drop'
+  answers: Array<{
+    id: string       // UUID
+    answer: string   // Answer text
+    position: number // 0-based position in sequence
+  }>
+} & BaseQuestion
+```
+
+**Validation:**
+- Positions must start from 0
+- Positions must form a continuous range [0, n-1]
+- No duplicate positions allowed
+- All answer IDs and text must be unique
+
+**Example:**
+
+```typescript
+const dragDropQuestion = {
+  id: '123e4567-e89b-12d3-a456-426614174001',
+  type: 'drag-drop',
+  points: 15,
+  question: 'Order these events chronologically',
+  answers: [
+    { id: 'ans-1', answer: 'World War I', position: 0 },
+    { id: 'ans-2', answer: 'World War II', position: 1 },
+    { id: 'ans-3', answer: 'Cold War', position: 2 }
+  ]
+}
+```
+
+#### Open Question
+
+Free-form text questions.
+
+```typescript
+type OpenQuestion = {
+  type: 'open-question'
+  expectation?: string  // Optional expected answer
+} & BaseQuestion
+```
+
+## Category Schema
+
+Organize questions into categories with prerequisite support.
+
+**Source**: `src/schemas/CategorySchema.ts`
+
+```typescript
+type CategorySchema = {
+  id: string                        // UUID (auto-generated)
+  name: string                      // Category name
+  prequisiteCategoryId: string | null  // Optional prerequisite
+  skipOnMissingPrequisite: boolean     // Skip if prerequisite not met
+}
+```
+
+<ParamField path="id" type="string" default="auto-generated UUID">
+  Unique identifier for the category.
+</ParamField>
+
+<ParamField path="name" type="string" required>
+  Name of the category.
+</ParamField>
+
+<ParamField path="prequisiteCategoryId" type="string | null" default="null">
+  ID of a prerequisite category. Must not be empty string if set.
+</ParamField>
+
+<ParamField path="skipOnMissingPrequisite" type="boolean" default="false">
+  Whether to skip questions in this category if prerequisite is not met.
+</ParamField>
+
+## KnowledgeCheck Settings Schema
+
+Configuration for practice and examination modes.
+
+**Source**: `src/schemas/KnowledgeCheckSettingsSchema.ts`
+
+```typescript
+type KnowledgeCheckSettings = {
+  id: string
+  practice: {
+    enablePracticing: boolean         // Enable practice mode
+    allowedPracticeCount: number | null  // null = unlimited
+  }
+  examination: {
+    enableExaminations: boolean       // Enable exam mode
+    startDate: Date                   // When exams can start
+    endDate: Date | null             // When exams end (null = no limit)
+    questionOrder: 'create-order' | 'random'
+    answerOrder: 'create-order' | 'random'
+    allowAnonymous: boolean          // Allow anonymous users
+    allowFreeNavigation: boolean     // Allow question navigation
+    examTimeFrameSeconds: number     // 60-18001 seconds (1min-5hrs)
+    examinationAttemptCount: number  // Min 1 attempt
+  }
+  shareAccessibility: boolean        // Publicly discoverable
+}
+```
+
+### Practice Settings
+
+<ParamField path="practice.enablePracticing" type="boolean" default="true">
+  Defines whether users are able to practice with this check or not.
+</ParamField>
+
+<ParamField path="practice.allowedPracticeCount" type="number | null" default="null">
+  The amount of practice attempts users have. When set to null, users have unlimited attempts. Minimum 1 if set.
+</ParamField>
+
+### Examination Settings
+
+<ParamField path="examination.enableExaminations" type="boolean" default="true">
+  Defines whether users are able to start an examination attempt for this check.
+</ParamField>
+
+<ParamField path="examination.startDate" type="Date | string" default="new Date()">
+  The start-date on which users can start examinations.
+</ParamField>
+
+<ParamField path="examination.endDate" type="Date | string | null" default="1 year from now">
+  The end-date after which users can no longer start examinations. Set to null for no end constraint.
+</ParamField>
+
+<ParamField path="examination.questionOrder" type="'create-order' | 'random'" default="'random'">
+  Defines how questions are ordered during exams.
+</ParamField>
+
+<ParamField path="examination.answerOrder" type="'create-order' | 'random'" default="'random'">
+  Defines how answers are ordered during exams.
+</ParamField>
+
+<ParamField path="examination.allowAnonymous" type="boolean" default="true">
+  Specifies whether anonymous users can interact with this check.
+</ParamField>
+
+<ParamField path="examination.allowFreeNavigation" type="boolean" default="true">
+  Specifies whether users can switch between questions freely.
+</ParamField>
+
+<ParamField path="examination.examTimeFrameSeconds" type="number" default="3600">
+  The max duration users have to finish their examination attempt. Must be between 60 and 18001 seconds (1 minute to 5 hours).
+</ParamField>
+
+<ParamField path="examination.examinationAttemptCount" type="number" default="1">
+  The amount of examination attempts users have. Minimum 1.
+</ParamField>
+
+## Examination Schema
+
+Tracks examination attempts and results.
+
+**Source**: `src/schemas/ExaminationSchema.ts`
+
+```typescript
+type ExaminationSchema = {
+  knowledgeCheck: KnowledgeCheck  // The check being examined
+  startedAt: Date                 // When exam started
+  finishedAt: Date | null        // When exam completed
+  score: number                  // Current score
+  results: QuestionInput[]       // User's answers
+}
+```
+
+<ParamField path="knowledgeCheck" type="KnowledgeCheck" required>
+  The knowledge check being examined (with schema effects stripped).
+</ParamField>
+
+<ParamField path="startedAt" type="Date" default="new Date()">
+  Timestamp when the examination started.
+</ParamField>
+
+<ParamField path="finishedAt" type="Date | null" default="null">
+  Timestamp when the examination was completed. Null if still in progress.
+</ParamField>
+
+<ParamField path="score" type="number" default="0">
+  Current score for the examination.
+</ParamField>
+
+<ParamField path="results" type="QuestionInput[]" default="[]">
+  Array of user's answers to questions.
+</ParamField>
+
+## Custom Zod Types
+
+**Source**: `src/schemas/CustomZodTypes.ts`
+
+### StringDate
+
+Accepts either a Date object or ISO date string and transforms it to a Date.
+
+```typescript
+const StringDate = z
+  .union([z.date(), z.string()])
+  .transform((date) => (typeof date === 'string' ? new Date(date) : date))
+  .refine((check) => !isNaN(check.getTime()), 'Invalid date value provided')
+```
+
+**Usage:**
+
+```typescript
+// Both are valid
+StringDate.parse(new Date())
+StringDate.parse('2024-03-01T12:00:00Z')
+```
+
+## Schema Utilities
+
+All schemas export three utility functions:
+
+```typescript
+// Validate and throw on error
+const data = validateKnowledgeCheck(input)
+
+// Safe parsing with error handling
+const { success, error, data } = safeParseKnowledgeCheck(input)
+
+// Create instance with defaults
+const instance = instantiateKnowledgeCheck(partialInput)
+```
+
+**Source**: `src/schemas/utils/schemaUtilities.ts`

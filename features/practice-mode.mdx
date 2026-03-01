@@ -1,0 +1,437 @@
+---
+title: 'Practice Mode'
+description: 'Unlimited practice with instant feedback and learning-focused features'
+icon: 'dumbbell'
+---
+
+## Overview
+
+Practice Mode provides a low-stakes environment where users can learn and improve their knowledge. Unlike examination mode, practice sessions offer immediate feedback, unlimited attempts (by default), and a focus on learning rather than assessment.
+
+<Info>
+  Practice mode is perfect for self-paced learning, skill building, and familiarizing users with your knowledge check content before taking a formal exam.
+</Info>
+
+## Configuring Practice Mode
+
+Practice mode is configured through the knowledge check settings:
+
+```typescript
+settings: {
+  practice: {
+    enablePracticing: boolean,           // Enable/disable practice mode
+    allowedPracticeCount: number | null  // Attempt limit (null = unlimited)
+  }
+}
+```
+
+### Enable Practice
+
+Control whether users can access practice mode:
+
+```json
+{
+  "settings": {
+    "practice": {
+      "enablePracticing": true
+    }
+  }
+}
+```
+
+<Tabs>
+  <Tab title="Enabled (default)">
+    When `enablePracticing` is `true`, users see a "Start Practice" button on the knowledge check page. They can practice as many times as allowed by the attempt count setting.
+
+    **Use when:**
+    - You want to support self-paced learning
+    - Users should be able to familiarize themselves with content
+    - The knowledge check is educational rather than purely evaluative
+  </Tab>
+  <Tab title="Disabled">
+    When `enablePracticing` is `false`, the practice option is hidden from users. Only examination mode (if enabled) will be available.
+
+    **Use when:**
+    - The knowledge check is exclusively for formal assessment
+    - You want to prevent users from seeing questions before exams
+    - Practice would compromise the assessment integrity
+  </Tab>
+</Tabs>
+
+### Practice Attempt Limits
+
+Control how many times users can practice:
+
+```typescript
+allowedPracticeCount: number | null
+```
+
+<CardGroup cols={2}>
+  <Card title="Unlimited Practice" icon="infinity">
+    Set to `null` for unlimited attempts
+
+    ```json
+    {
+      "allowedPracticeCount": null
+    }
+    ```
+
+    Ideal for learning environments where repetition enhances mastery.
+  </Card>
+  <Card title="Limited Practice" icon="hashtag">
+    Set a positive number to limit attempts
+
+    ```json
+    {
+      "allowedPracticeCount": 5
+    }
+    ```
+
+    Useful when you want to encourage focused practice sessions.
+  </Card>
+</CardGroup>
+
+<Note>
+  The minimum allowed practice count is 1. You cannot set it to 0 - instead, disable practice mode entirely using `enablePracticing: false`.
+</Note>
+
+## Practice Mode Features
+
+### What Makes Practice Different
+
+Practice mode differs from examination mode in several key ways:
+
+<Accordion title="Immediate Feedback">
+  Users receive instant feedback after answering each question. They can see:
+  - Whether their answer was correct or incorrect
+  - What the correct answer(s) should be
+  - Explanations (if configured)
+
+  This immediate feedback loop accelerates learning and helps users understand mistakes.
+</Accordion>
+
+<Accordion title="No Time Pressure">
+  Practice sessions have no time limit. Users can:
+  - Take as long as they need per question
+  - Review their answers before submitting
+  - Take breaks without losing progress
+
+  The focus is on understanding, not speed.
+</Accordion>
+
+<Accordion title="Lower Stakes">
+  Practice attempts don't typically count toward formal evaluations:
+  - Results may be tracked for progress monitoring
+  - No pressure to achieve a specific score
+  - Encourages experimentation and learning from mistakes
+</Accordion>
+
+<Accordion title="Practice-Only Questions">
+  Questions marked with `accessibility: 'practice-only'` appear exclusively in practice mode:
+
+  ```json
+  {
+    "question": "What is the capital of France?",
+    "accessibility": "practice-only"
+  }
+  ```
+
+  Use this to provide easier warm-up questions or learning exercises.
+</Accordion>
+
+## User Experience Flow
+
+### Starting a Practice Session
+
+When users access a knowledge check with practice enabled, they see:
+
+1. **Knowledge Check Overview**
+   - Name and description
+   - Difficulty rating
+   - Number of questions
+   - Remaining practice attempts (if limited)
+
+2. **Start Practice Button**
+   - Clear call-to-action to begin practicing
+   - Disabled if attempt limit reached
+   - Shows attempt count: "Practice (3/5 attempts remaining)"
+
+3. **Practice Session Begins**
+   - Questions presented one at a time or as a full list (depending on settings)
+   - Answer options displayed based on question type
+   - Progress indicator shows completion status
+
+### During Practice
+
+As users practice, they experience:
+
+<Steps>
+  <Step title="Answer Questions">
+    Users read each question and select or provide their answer. The interface adapts based on question type:
+    - Radio buttons for single choice
+    - Checkboxes for multiple choice
+    - Drag-drop interface for ordering questions
+    - Text area for open-ended responses
+  </Step>
+  <Step title="Submit Answer">
+    After selecting an answer, users click "Submit" or "Next" to lock in their response.
+  </Step>
+  <Step title="View Feedback">
+    Immediately after submission:
+    - Correct answers highlighted in green
+    - Incorrect selections marked in red
+    - Correct answer revealed for comparison
+    - Points awarded displayed
+  </Step>
+  <Step title="Continue or Review">
+    Users can:
+    - Move to the next question
+    - Review previous questions and feedback
+    - Exit and return later (progress saved)
+  </Step>
+  <Step title="Complete Session">
+    After all questions:
+    - Final score displayed
+    - Performance breakdown by category
+    - Option to start a new practice session
+  </Step>
+</Steps>
+
+### After Practice
+
+Following completion:
+
+- **Score Summary**: Overall performance and points earned
+- **Category Breakdown**: Performance across different question categories
+- **Retry Option**: Start a new practice session (if attempts remain)
+- **Progress Tracking**: Historical performance data (if logged in)
+
+## Configuration Examples
+
+### Example 1: Open Learning Environment
+
+```json
+{
+  "settings": {
+    "practice": {
+      "enablePracticing": true,
+      "allowedPracticeCount": null
+    }
+  }
+}
+```
+
+Best for:
+- Educational content
+- Self-paced courses
+- Study guides
+- Training materials
+
+### Example 2: Controlled Practice
+
+```json
+{
+  "settings": {
+    "practice": {
+      "enablePracticing": true,
+      "allowedPracticeCount": 3
+    }
+  }
+}
+```
+
+Best for:
+- Pre-exam preparation (limited exposure)
+- Resource-intensive checks
+- Encouraging focused practice
+- Preventing over-reliance on practice
+
+### Example 3: Exam-Only Assessment
+
+```json
+{
+  "settings": {
+    "practice": {
+      "enablePracticing": false,
+      "allowedPracticeCount": null
+    }
+  }
+}
+```
+
+Best for:
+- Formal certification exams
+- High-stakes assessments
+- Preventing question exposure
+- Pure evaluation scenarios
+
+## Combining with Other Settings
+
+Practice mode works alongside other knowledge check settings:
+
+### Question Ordering
+
+```typescript
+settings: {
+  examination: {
+    questionOrder: 'random' | 'create-order'
+  }
+}
+```
+
+- **random**: Questions appear in different order each practice session
+- **create-order**: Questions always appear in the same sequence
+
+<Info>
+  Random question ordering helps users learn concepts rather than memorize sequences.
+</Info>
+
+### Answer Ordering
+
+```typescript
+settings: {
+  examination: {
+    answerOrder: 'random' | 'create-order'
+  }
+}
+```
+
+- **random**: Answer options shuffle each session
+- **create-order**: Answers appear in consistent order
+
+### Question Accessibility
+
+Create practice-specific questions:
+
+```json
+[
+  {
+    "question": "Easy warm-up question",
+    "accessibility": "practice-only",
+    "points": 5
+  },
+  {
+    "question": "Question for both modes",
+    "accessibility": "all",
+    "points": 10
+  },
+  {
+    "question": "Difficult exam question",
+    "accessibility": "exam-only",
+    "points": 20
+  }
+]
+```
+
+## Best Practices
+
+### When to Enable Practice Mode
+
+<CardGroup cols={2}>
+  <Card title="Enable For" icon="circle-check">
+    - Learning-focused content
+    - Complex material requiring repetition
+    - Building confidence before exams
+    - Self-assessment tools
+    - Training and onboarding
+  </Card>
+  <Card title="Disable For" icon="circle-xmark">
+    - High-stakes certification
+    - Preventing question exposure
+    - One-time assessments
+    - Security-sensitive content
+    - Formal evaluations
+  </Card>
+</CardGroup>
+
+### Setting Attempt Limits
+
+<Tabs>
+  <Tab title="Unlimited (null)">
+    **Advantages:**
+    - Maximum learning opportunity
+    - Builds mastery through repetition
+    - Reduces anxiety
+    - Supports different learning paces
+
+    **Considerations:**
+    - May lead to over-reliance on practice
+    - Could expose all questions too thoroughly
+    - Requires larger question bank
+  </Tab>
+  <Tab title="Limited (1-10)">
+    **Advantages:**
+    - Encourages focused practice
+    - Manages resource usage
+    - Maintains some question freshness
+    - Balances practice with challenge
+
+    **Considerations:**
+    - May frustrate slower learners
+    - Could increase anxiety
+    - Requires clear communication of limits
+  </Tab>
+</Tabs>
+
+### Designing for Practice
+
+1. **Include Practice-Only Questions**: Create easier questions specifically for learning
+2. **Provide Rich Feedback**: Consider adding explanations to answers
+3. **Progressive Difficulty**: Order questions from easy to hard in create-order mode
+4. **Clear Instructions**: Explain how practice differs from exams
+5. **Encourage Use**: Promote practice as a learning tool, not just test prep
+
+## Monitoring Practice Activity
+
+While practice is low-stakes, tracking can provide valuable insights:
+
+- **Completion Rates**: How many users complete practice sessions
+- **Attempt Counts**: Average number of practice attempts per user
+- **Score Improvement**: Performance trends across multiple attempts
+- **Common Mistakes**: Questions with high failure rates in practice
+- **Time Spent**: How long users spend practicing
+
+<Note>
+  Use practice data to improve your knowledge check content, identify difficult concepts, and refine question quality.
+</Note>
+
+## Troubleshooting
+
+<Accordion title="Users Can't Access Practice">
+  Check:
+  - `enablePracticing` is set to `true`
+  - Knowledge check `openDate` has passed
+  - Knowledge check `closeDate` hasn't passed (if set)
+  - User hasn't exceeded `allowedPracticeCount`
+</Accordion>
+
+<Accordion title="Practice Attempts Not Counting Down">
+  Verify:
+  - `allowedPracticeCount` is not `null`
+  - Sessions are being completed (not abandoned)
+  - User is logged in (for persistent tracking)
+</Accordion>
+
+<Accordion title="Wrong Questions Appearing">
+  Ensure:
+  - Questions have `accessibility` set to `'all'` or `'practice-only'`
+  - Questions are properly assigned to existing categories
+  - Question categories are enabled
+</Accordion>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Examination Mode" icon="stopwatch" href="/features/examination-mode">
+    Set up formal timed assessments with attempt tracking
+  </Card>
+  <Card title="Question Types" icon="list-check" href="/features/question-types">
+    Learn about the four question types
+  </Card>
+  <Card title="Categories" icon="folder-tree" href="/features/categories">
+    Organize questions with prerequisites
+  </Card>
+  <Card title="Knowledge Checks" icon="clipboard-check" href="/features/knowledge-checks">
+    Back to knowledge check overview
+  </Card>
+</CardGroup>

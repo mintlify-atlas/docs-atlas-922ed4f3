@@ -1,0 +1,426 @@
+---
+title: "Database Setup"
+description: "MySQL database configuration and migrations for KnowledgeCheckr"
+---
+
+KnowledgeCheckr uses MySQL as its database with Drizzle ORM for schema management and migrations. The database is automatically initialized when using Docker, or can be set up manually for custom deployments.
+
+## Database Requirements
+
+- MySQL 8.0 or later
+- Minimum 512MB RAM allocated to database
+- UTF-8 character set support
+- InnoDB storage engine
+
+## Automatic Setup (Docker)
+
+When using Docker Compose, the database is automatically initialized with all required tables and schema.
+
+<Steps>
+  <Step title="Database image initialization">
+    The database Docker image (`~/workspace/source/database/Dockerfile:1-11`) uses a two-stage build:
+
+    1. **Setup stage**: Concatenates all Drizzle migrations into a single `init.sql` file
+    2. **MySQL stage**: Copies the init script to `/docker-entrypoint-initdb.d/`
+
+    On first run, MySQL automatically executes all scripts in this directory.
+  </Step>
+
+  <Step title="Migration consolidation">
+    The `compose-init-script.sh` (`~/workspace/source/database/compose-init-script.sh:1-52`) script:
+
+    - Reads all `.sql` files from `drizzle/migrations/` directory
+    - Sorts them in lexicographic order (0000_..., 0001_..., etc.)
+    - Removes statement-breakpoint comments
+    - Concatenates them into a single initialization file
+
+    This ensures migrations are applied in the correct order.
+  </Step>
+
+  <Step title="Verify initialization">
+    Check that the database is ready:
+
+    ```bash
+    docker-compose exec db mysql -u root -p123 -e "USE KnowledgeCheckr; SHOW TABLES;"
+    ```
+
+    You should see the complete schema with all tables created.
+  </Step>
+</Steps>
+
+## Manual Database Setup
+
+For non-Docker deployments or custom database configurations:
+
+<Steps>
+  <Step title="Create the database">
+    Connect to your MySQL server and create the database:
+
+    ```sql
+    CREATE DATABASE KnowledgeCheckr CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    ```
+  </Step>
+
+  <Step title="Create database user (optional)">
+    For production, create a dedicated user:
+
+    ```sql
+    CREATE USER 'knowledgecheckr'@'%' IDENTIFIED BY 'secure_password';
+    GRANT ALL PRIVILEGES ON KnowledgeCheckr.* TO 'knowledgecheckr'@'%';
+    FLUSH PRIVILEGES;
+    ```
+
+    Update your environment variables accordingly:
+    ```bash
+    DATABASE_USER=knowledgecheckr
+    DATABASE_PASSWORD=secure_password
+    ```
+  </Step>
+
+  <Step title="Run migrations manually">
+    Apply all migrations in order from the `database/drizzle/migrations/` directory:
+
+    ```bash
+    # List all migration files in order
+    ls -1 database/drizzle/migrations/*.sql
+
+    # Apply each migration
+    mysql -h <host> -u <user> -p<password> KnowledgeCheckr < database/drizzle/migrations/0000_initial.sql
+    mysql -h <host> -u <user> -p<password> KnowledgeCheckr < database/drizzle/migrations/0001_*.sql
+    # ... and so on
+    ```
+  </Step>
+
+  <Step title="Verify schema">
+    Confirm all tables are created:
+
+    ```bash
+    mysql -h <host> -u <user> -p<password> KnowledgeCheckr -e "SHOW TABLES;"
+    ```
+  </Step>
+</Steps>
+
+## Drizzle ORM Configuration
+
+KnowledgeCheckr uses Drizzle Kit for managing database schema and migrations. Configuration is defined in `drizzle.config.ts` (`~/workspace/source/drizzle.config.ts:1-17`):
+
+```typescript
+import 'dotenv/config'
+import { defineConfig } from 'drizzle-kit'
+import env from '@/src/lib/Shared/Env'
+
+export default defineConfig({
+  out: './database/drizzle/migrations',
+  schema: './database/drizzle/schema.ts',
+  dialect: 'mysql',
+  dbCredentials: {
+    host: env.DATABASE_HOST,
+    port: env.DATABASE_PORT,
+    user: env.DATABASE_USER,
+    password: env.DATABASE_PASSWORD,
+    database: env.DATABASE_NAME,
+  },
+})
+```
+
+### Key Configuration Points
+
+- **Migrations directory**: `./database/drizzle/migrations` - All generated SQL migrations
+- **Schema file**: `./database/drizzle/schema.ts` - TypeScript schema definitions
+- **Dialect**: MySQL-specific SQL generation
+- **Credentials**: Loaded from validated environment variables
+
+## Working with Migrations
+
+### Generating New Migrations
+
+When you modify the schema in `database/drizzle/schema.ts`, generate a new migration:
+
+```bash
+npm run drizzle-kit generate
+```
+
+This creates a new timestamped migration file in `database/drizzle/migrations/`.
+
+### Applying Migrations
+
+For development environments, apply migrations directly:
+
+```bash
+npm run drizzle-kit migrate
+```
+
+### Migration File Structure
+
+Migration files follow this naming pattern:
+```
+0000_initial_setup.sql
+0001_add_users_table.sql
+0002_add_courses_table.sql
+```
+
+Each file contains:
+- SQL statements to modify the schema
+- Statement breakpoint comments (removed during Docker initialization)
+
+**Example migration file**:
+```sql
+CREATE TABLE `users` (
+  `id` varchar(255) PRIMARY KEY,
+  `email` varchar(255) NOT NULL,
+  `name` varchar(255),
+  `created_at` timestamp DEFAULT CURRENT_TIMESTAMP
+);
+--> statement-breakpoint
+
+CREATE INDEX `email_idx` ON `users` (`email`);
+```
+
+## Database Schema Overview
+
+The complete schema is defined in `database/drizzle/schema.ts` and includes:
+
+- **User management**: User accounts, authentication, profiles
+- **Course structure**: Courses, modules, lessons
+- **Content**: Questions, answers, learning materials
+- **Progress tracking**: User progress, quiz results
+- **Relations**: Foreign keys and table relationships
+
+Table relationships are defined in `database/drizzle/relations.ts`.
+
+## Connection Configuration
+
+### Docker Compose Setup
+
+When using Docker Compose (`~/workspace/source/docker-compose.yml:4-16`):
+
+```yaml
+db:
+  image: ghcr.io/master-thesis-188199/knowledgecheckr-database:1.0.0
+  restart: on-failure
+  environment:
+    MYSQL_ROOT_PASSWORD: "123"
+    MYSQL_ROOT_HOST: "%"
+    MYSQL_DATABASE: KnowledgeCheckr
+    MYSQL_USER: test
+    MYSQL_PASSWORD: pass
+  volumes:
+    - ./mysql_data:/var/lib/mysql
+  ports:
+    - "3305:3306"
+```
+
+**Note**: The database is accessible:
+- **Internally** (from containers): `db:3306`
+- **Externally** (from host): `localhost:3305`
+
+### Application Connection
+
+The application connects using environment variables:
+
+```bash
+DATABASE_HOST=db  # Docker service name
+DATABASE_PORT=3306  # Internal port
+DATABASE_USER=root
+DATABASE_PASSWORD=123
+DATABASE_NAME=KnowledgeCheckr
+```
+
+## Data Persistence
+
+### Volume Management
+
+Database data is persisted in the `mysql_data` directory:
+
+```yaml
+volumes:
+  - ./mysql_data:/var/lib/mysql
+```
+
+**Important**:
+- This directory is created automatically on first run
+- Data persists across container restarts
+- **Deleting this directory will erase all data**
+
+### Backup Procedures
+
+<Steps>
+  <Step title="Create a backup">
+    ```bash
+    # Using Docker
+    docker-compose exec db mysqldump -u root -p123 KnowledgeCheckr > backup_$(date +%Y%m%d).sql
+
+    # Direct MySQL access
+    mysqldump -h localhost -P 3305 -u root -p123 KnowledgeCheckr > backup.sql
+    ```
+  </Step>
+
+  <Step title="Restore from backup">
+    ```bash
+    # Using Docker
+    docker-compose exec -T db mysql -u root -p123 KnowledgeCheckr < backup.sql
+
+    # Direct MySQL access
+    mysql -h localhost -P 3305 -u root -p123 KnowledgeCheckr < backup.sql
+    ```
+  </Step>
+
+  <Step title="Verify restoration">
+    ```bash
+    docker-compose exec db mysql -u root -p123 KnowledgeCheckr -e "SELECT COUNT(*) FROM users;"
+    ```
+  </Step>
+</Steps>
+
+## Testing Database Connection
+
+Verify the application can connect to the database:
+
+<Steps>
+  <Step title="Check database accessibility">
+    ```bash
+    # From within Docker Compose
+    docker-compose exec knowledgeCheckr npm run validateEnvironment
+    ```
+  </Step>
+
+  <Step title="Test MySQL connection directly">
+    ```bash
+    docker-compose exec db mysql -u root -p123 -e "SELECT VERSION();"
+    ```
+  </Step>
+
+  <Step title="Verify tables exist">
+    ```bash
+    docker-compose exec db mysql -u root -p123 KnowledgeCheckr -e "SHOW TABLES;"
+    ```
+  </Step>
+</Steps>
+
+## Migration Script Details
+
+The `compose-init-script.sh` performs the following:
+
+```bash
+#!/usr/bin/env sh
+# Accumulate Drizzle migration SQL files into a single init.sql
+
+MIGRATIONS_DIR="drizzle/migrations"
+OUTPUT_FILE="schema/init.sql"
+
+# Create output directory
+mkdir -p schema
+
+# Concatenate all .sql files in order
+for f in "$MIGRATIONS_DIR"/*.sql; do
+  # Remove statement-breakpoint comments
+  tr -d '\r' < "$f" | sed -E 's/[[:space:]]*-->[[:space:]]*statement-breakpoint[[:space:]]*//g' >> "$OUTPUT_FILE"
+done
+```
+
+**Why remove statement-breakpoints?**
+- Statement breakpoints are Drizzle-specific markers
+- MySQL doesn't recognize them
+- Removing them ensures clean initialization
+
+## Troubleshooting
+
+### "Can't connect to MySQL server"
+
+**Check**:
+1. Database container is running: `docker-compose ps`
+2. Port is not already in use: `lsof -i :3305`
+3. `DATABASE_HOST` matches the service name
+4. Firewall allows connections on port 3306/3305
+
+### "Access denied for user"
+
+**Solutions**:
+1. Verify credentials in `.env` match `docker-compose.yml`
+2. Check `MYSQL_ROOT_HOST` allows connections from application host
+3. Ensure user has necessary privileges:
+   ```sql
+   SHOW GRANTS FOR 'root'@'%';
+   ```
+
+### "Table doesn't exist"
+
+**Causes**:
+1. Migrations not applied
+2. Database initialized with wrong schema
+3. Using wrong database name
+
+**Solution**:
+```bash
+# Recreate database with fresh migrations
+docker-compose down -v
+docker-compose up -d
+```
+
+### "Too many connections"
+
+**Increase MySQL max connections**:
+
+```yaml
+db:
+  command: --max-connections=500
+```
+
+### Migration conflicts
+
+If you have manual schema changes conflicting with migrations:
+
+1. **Export current schema**:
+   ```bash
+   mysqldump -u root -p123 --no-data KnowledgeCheckr > current_schema.sql
+   ```
+
+2. **Compare with migration output**:
+   ```bash
+   diff current_schema.sql database/drizzle/migrations/latest.sql
+   ```
+
+3. **Resolve conflicts** by updating schema files or creating new migrations
+
+## Production Considerations
+
+<Warning>
+  Default Docker Compose credentials are for development only. Always change these in production.
+</Warning>
+
+### Security
+
+1. **Change default passwords**: Use strong, unique passwords
+2. **Restrict root access**: Create application-specific users with limited privileges
+3. **Disable external port**: Remove port mapping if external access not needed
+4. **Enable SSL**: Configure MySQL to use SSL/TLS connections
+
+### Performance
+
+1. **Configure buffer pool**: Allocate 70-80% of available RAM to InnoDB buffer pool
+   ```yaml
+   db:
+     command: --innodb-buffer-pool-size=2G
+   ```
+
+2. **Enable query cache**: For read-heavy workloads
+3. **Index optimization**: Review and optimize indexes based on query patterns
+4. **Connection pooling**: Configure application connection pool settings
+
+### Monitoring
+
+1. **Enable slow query log**:
+   ```yaml
+   db:
+     command: --slow-query-log=1 --long-query-time=2
+   ```
+
+2. **Monitor disk usage**: Ensure sufficient space for data growth
+3. **Track connection usage**: Alert on connection limit approaching
+4. **Query performance**: Use `EXPLAIN` to analyze slow queries
+
+## Next Steps
+
+- [Configure environment variables](/deployment/environment-variables)
+- [Complete Docker deployment](/deployment/docker)
+- Review database schema in `database/drizzle/schema.ts`

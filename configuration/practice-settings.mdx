@@ -1,0 +1,196 @@
+---
+title: 'Practice Settings'
+description: 'Configure practice mode for knowledge checks with unlimited or limited attempts'
+---
+
+## Overview
+
+Practice mode allows users to familiarize themselves with knowledge check content in a low-stakes environment. Practice settings are defined under the `practice` object in `KnowledgeCheckSettingsSchema` and control access and attempt limits.
+
+## Enable/Disable Practice Mode
+
+<ParamField path="practice.enablePracticing" type="boolean" default={true}>
+  Defines whether users are able to practice with this check.
+  
+  When disabled, users can only take formal examinations (if enabled).
+  
+  ```typescript
+  // Example: Disable practice mode
+  practice: {
+    enablePracticing: false
+  }
+  ```
+  
+  Reference: `KnowledgeCheckSettingsSchema.ts:14`
+</ParamField>
+
+## Attempt Limits
+
+<ParamField path="practice.allowedPracticeCount" type="number | null" default={null}>
+  The number of practice attempts users are allowed.
+  
+  **Important:**
+  - When set to `null`: Users have **unlimited** practice attempts
+  - When set to a number: Users are limited to that many attempts
+  - Minimum value (if not null): 1
+  
+  ```typescript
+  // Example: Unlimited practice attempts (default)
+  practice: {
+    enablePracticing: true,
+    allowedPracticeCount: null
+  }
+  
+  // Example: Limit to 5 practice attempts
+  practice: {
+    enablePracticing: true,
+    allowedPracticeCount: 5
+  }
+  ```
+  
+  Reference: `KnowledgeCheckSettingsSchema.ts:22`
+</ParamField>
+
+## Practice vs Examination
+
+Practice mode differs from examination mode in several ways:
+
+| Feature | Practice Mode | Examination Mode |
+|---------|---------------|------------------|
+| **Purpose** | Learning and familiarization | Formal assessment |
+| **Default Attempts** | Unlimited | 1 |
+| **Time Limit** | None | Configurable (default 1 hour) |
+| **Typical Use** | Self-study, review | Graded assessment |
+| **Question/Answer Order** | Inherited from examination settings | Configurable |
+
+## Complete Example
+
+```typescript
+import { KnowledgeCheckSettingsSchema } from '@/src/schemas/KnowledgeCheckSettingsSchema'
+
+const practiceConfig = {
+  practice: {
+    enablePracticing: true,
+    allowedPracticeCount: null  // Unlimited attempts
+  },
+  examination: {
+    questionOrder: "random",
+    answerOrder: "random"
+  }
+}
+
+const validated = KnowledgeCheckSettingsSchema.parse(practiceConfig)
+```
+
+## Common Scenarios
+
+### Open Practice (Default)
+
+Allow unlimited practice attempts for self-paced learning:
+
+```typescript
+practice: {
+  enablePracticing: true,
+  allowedPracticeCount: null
+}
+```
+
+### Limited Practice Before Exam
+
+Provide a few practice attempts before the formal examination:
+
+```typescript
+practice: {
+  enablePracticing: true,
+  allowedPracticeCount: 3
+},
+examination: {
+  enableExaminations: true,
+  examinationAttemptCount: 1
+}
+```
+
+### Exam Only (No Practice)
+
+Disable practice mode for high-stakes assessments:
+
+```typescript
+practice: {
+  enablePracticing: false,
+  allowedPracticeCount: null
+},
+examination: {
+  enableExaminations: true,
+  examinationAttemptCount: 1
+}
+```
+
+### Study Mode with Gradual Reduction
+
+Start with unlimited practice, then limit attempts as exam date approaches:
+
+```typescript
+// Early in the course
+practice: {
+  enablePracticing: true,
+  allowedPracticeCount: null
+}
+
+// Week before exam
+practice: {
+  enablePracticing: true,
+  allowedPracticeCount: 10
+}
+
+// Day before exam
+practice: {
+  enablePracticing: true,
+  allowedPracticeCount: 3
+}
+```
+
+## Validation
+
+The schema enforces minimum attempt counts:
+
+```typescript
+// ❌ Invalid - attempt count must be at least 1
+practice: {
+  allowedPracticeCount: 0
+}
+// Error: "Users must be allowed to have at least one attempt."
+
+// ✅ Valid - minimum allowed
+practice: {
+  allowedPracticeCount: 1
+}
+
+// ✅ Valid - unlimited
+practice: {
+  allowedPracticeCount: null
+}
+```
+
+## Schema Utilities
+
+Use the provided validation functions to ensure your practice settings are valid:
+
+```typescript
+import { 
+  validateKnowledgeCheckSettings,
+  safeParseKnowledgeCheckSettings,
+  instantiateKnowledgeCheckSettings
+} from '@/src/schemas/KnowledgeCheckSettingsSchema'
+
+// Get default settings with unlimited practice
+const defaults = instantiateKnowledgeCheckSettings()
+console.log(defaults.practice.allowedPracticeCount)  // null (unlimited)
+
+// Validate custom settings
+const isValid = validateKnowledgeCheckSettings({
+  practice: {
+    enablePracticing: true,
+    allowedPracticeCount: 10
+  }
+})
+```
